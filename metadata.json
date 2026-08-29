@@ -1,0 +1,7 @@
+{
+  "name": "GCP Architecture Critique & Chaos Simulator",
+  "description": "Interactive Google Cloud Lead Architect evaluation platform featuring architectural critique phases, PCI-DSS compliance audits, design risk interrogation, and chaos event variable injection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
