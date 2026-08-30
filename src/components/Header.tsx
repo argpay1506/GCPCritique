@@ -1,11 +1,12 @@
 import React from 'react';
-import { CritiquePhaseId, NavigationTab } from '../types';
+import { CritiquePhaseId, NavigationTab, PhaseProgressState } from '../types';
 
 interface HeaderProps {
   currentTab: NavigationTab;
   currentPhase: CritiquePhaseId;
   onPhaseChange: (phase: CritiquePhaseId) => void;
   onToggleDiagram: () => void;
+  phaseProgress?: Record<CritiquePhaseId, PhaseProgressState>;
   isChaosActive: boolean;
 }
 
@@ -14,6 +15,7 @@ export const Header: React.FC<HeaderProps> = ({
   currentPhase,
   onPhaseChange,
   onToggleDiagram,
+  phaseProgress,
   isChaosActive
 }) => {
   // Determine title based on active tab and phase
@@ -21,7 +23,8 @@ export const Header: React.FC<HeaderProps> = ({
     if (currentTab === 'diagrams') return 'Infrastructure Topology & Data Flow';
     if (currentTab === 'compliance') return 'PCI-DSS 4.0 & Sovereignty Matrix';
     if (currentTab === 'defense') return 'Architectural Defense Studio';
-    
+    if (currentTab === 'performance') return 'Assessment Analytics & Performance Progression';
+
     // Critique tab:
     if (currentPhase === 'phase3') return 'Phase 3: Chaos Event (Variable Injection)';
     if (currentPhase === 'phase2') return 'Refined Architecture Review';
@@ -32,6 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (currentTab === 'diagrams') return 'Topology Inspector';
     if (currentTab === 'compliance') return 'Audit Level 4';
     if (currentTab === 'defense') return 'Defense Protocol v3';
+    if (currentTab === 'performance') return 'Recharts Engine v2';
     if (currentPhase === 'phase3') return 'Chaos Event Phase 3';
     return 'Interview Phase 2';
   };
@@ -39,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       id="top-app-bar"
-      className="bg-[#111318]/95 backdrop-blur-sm text-[#98cbff] sticky top-0 border-b border-[#3f4852] flex items-center justify-between px-6 h-16 w-full z-30"
+      className="bg-[#111318]/95 backdrop-blur-sm text-[#98cbff] sticky top-0 border-b border-[#3f4852] flex items-center justify-between px-4 md:px-6 h-16 w-full z-30"
     >
       <div className="flex items-center gap-3 md:gap-4 overflow-hidden">
         <span className="material-symbols-outlined text-[#98cbff] text-[26px] md:text-[28px] flex-shrink-0">
@@ -47,37 +51,39 @@ export const Header: React.FC<HeaderProps> = ({
         </span>
         <h1
           id="header-title"
-          className="font-bold text-lg md:text-[24px] lg:text-[26px] tracking-tight text-[#e2e2e8] m-0 leading-none truncate"
+          className="font-bold text-base md:text-[22px] lg:text-[24px] tracking-tight text-[#e2e2e8] m-0 leading-none truncate"
         >
           {getHeaderTitle()}
         </h1>
       </div>
 
-      <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
+      <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
         {/* Phase Selector pills for fast switching in Critique mode */}
         {currentTab === 'critique' && (
           <div className="hidden lg:flex items-center bg-[#1e2024] p-1 rounded-lg border border-[#3f4852] text-xs font-mono">
             <button
               id="top-phase1-pill"
               onClick={() => onPhaseChange('phase1')}
-              className={`px-2.5 py-1 rounded transition-colors ${
+              className={`px-2.5 py-1 rounded transition-colors flex items-center gap-1 ${
                 currentPhase === 'phase1'
                   ? 'bg-[#00a3ff] text-[#00375a] font-bold'
                   : 'text-[#bec7d4] hover:text-[#e2e2e8]'
               }`}
             >
-              Phase 1
+              <span>Phase 1</span>
+              {phaseProgress?.phase1.completed && <span className="text-emerald-400 font-bold">✓</span>}
             </button>
             <button
               id="top-phase2-pill"
               onClick={() => onPhaseChange('phase2')}
-              className={`px-2.5 py-1 rounded transition-colors ${
+              className={`px-2.5 py-1 rounded transition-colors flex items-center gap-1 ${
                 currentPhase === 'phase2'
                   ? 'bg-[#00a3ff] text-[#00375a] font-bold'
                   : 'text-[#bec7d4] hover:text-[#e2e2e8]'
               }`}
             >
-              Phase 2
+              <span>Phase 2</span>
+              {phaseProgress?.phase2.completed && <span className="text-emerald-400 font-bold">✓</span>}
             </button>
             <button
               id="top-phase3-pill"
@@ -89,7 +95,8 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-              Phase 3 (Chaos)
+              <span>Phase 3 (Chaos)</span>
+              {phaseProgress?.phase3.completed && <span className="text-emerald-300 font-bold">✓</span>}
             </button>
           </div>
         )}

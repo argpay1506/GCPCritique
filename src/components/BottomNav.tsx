@@ -63,14 +63,28 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
       <button
         id="mobile-nav-defense"
         onClick={() => onTabChange('defense')}
-        className={`flex flex-col items-center justify-center transition-all gap-1 w-16 ${
+        className={`flex flex-col items-center justify-center transition-all gap-1 w-14 ${
           currentTab === 'defense'
-            ? 'bg-[#00a3ff] text-[#00375a] rounded-full px-3 py-1 scale-100 font-bold'
+            ? 'bg-[#00a3ff] text-[#00375a] rounded-full px-2 py-1 scale-100 font-bold'
             : 'text-[#bec7d4] hover:text-[#98cbff] scale-95'
         }`}
       >
         <span className="material-symbols-outlined text-[20px]">security</span>
         <span className="text-[10px]">Defense</span>
+      </button>
+
+      {/* Analytics */}
+      <button
+        id="mobile-nav-performance"
+        onClick={() => onTabChange('performance')}
+        className={`flex flex-col items-center justify-center transition-all gap-1 w-14 ${
+          currentTab === 'performance'
+            ? 'bg-[#00a3ff] text-[#00375a] rounded-full px-2 py-1 scale-100 font-bold'
+            : 'text-[#bec7d4] hover:text-[#98cbff] scale-95'
+        }`}
+      >
+        <span className="material-symbols-outlined text-[20px]">monitoring</span>
+        <span className="text-[10px]">Analytics</span>
       </button>
     </nav>
   );

@@ -5,21 +5,24 @@ interface InteractiveTerminalProps {
   phaseData: CritiquePhaseData;
   onOpenDefense: () => void;
   isChaosActive: boolean;
+  persistedLogs?: TerminalLog[];
+  onLogsChange?: (logs: TerminalLog[]) => void;
+  onApplyStrategyDirectly?: (strategyText: string) => void;
 }
 
 export const InteractiveTerminal: React.FC<InteractiveTerminalProps> = ({
   phaseData,
   onOpenDefense,
-  isChaosActive
+  isChaosActive,
+  persistedLogs,
+  onLogsChange,
+  onApplyStrategyDirectly
 }) => {
-  const [logs, setLogs] = useState<TerminalLog[]>([]);
-  const [inputValue, setInputValue] = useState('');
-  const [isEvaluating, setIsEvaluating] = useState(false);
-  const terminalEndRef = useRef<HTMLDivElement>(null);
-
-  // Initialize terminal logs when phase changes
-  useEffect(() => {
-    setLogs([
+  const [logs, setLogs] = useState<TerminalLog[]>(() => {
+    if (persistedLogs && persistedLogs.length > 0) {
+      return persistedLogs;
+    }
+    return [
       {
         type: 'system',
         text: `Loaded evaluation environment: GCP Enterprise Architecture Interrogation Suite`
@@ -28,12 +31,44 @@ export const InteractiveTerminal: React.FC<InteractiveTerminalProps> = ({
         type: 'command',
         text: phaseData.terminalCommand
       }
-    ]);
+    ];
+  });
+
+  const [inputValue, setInputValue] = useState('');
+  const [isEvaluating, setIsEvaluating] = useState(false);
+  const terminalEndRef = useRef<HTMLDivElement>(null);
+
+  // Sync internal logs when persistedLogs changes from phase switch or storage load
+  useEffect(() => {
+    if (persistedLogs && persistedLogs.length > 0) {
+      setLogs(persistedLogs);
+    } else {
+      const defaultLogs: TerminalLog[] = [
+        {
+          type: 'system',
+          text: `Loaded evaluation environment: GCP Enterprise Architecture Interrogation Suite`
+        },
+        {
+          type: 'command',
+          text: phaseData.terminalCommand
+        }
+      ];
+      setLogs(defaultLogs);
+      onLogsChange?.(defaultLogs);
+    }
   }, [phaseData.id, phaseData.terminalCommand]);
 
   useEffect(() => {
     terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [logs, isEvaluating]);
+
+  const updateAndPersistLogs = (updater: (prev: TerminalLog[]) => TerminalLog[]) => {
+    setLogs(prev => {
+      const next = updater(prev);
+      onLogsChange?.(next);
+      return next;
+    });
+  };
 
   const handleCommandSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +78,7 @@ export const InteractiveTerminal: React.FC<InteractiveTerminalProps> = ({
     setInputValue('');
 
     // Append user input
-    setLogs(prev => [
+    updateAndPersistLogs(prev => [
       ...prev,
       {
         type: 'command',
@@ -57,7 +92,7 @@ export const InteractiveTerminal: React.FC<InteractiveTerminalProps> = ({
       setIsEvaluating(false);
 
       if (cmd.toLowerCase() === 'help') {
-        setLogs(prev => [
+        updateAndPersistLogs(prev => [
           ...prev,
           {
             type: 'output',
@@ -67,19 +102,29 @@ export const InteractiveTerminal: React.FC<InteractiveTerminalProps> = ({
 - mitigate: Apply Chaos Phase 3 automated failover and 40% cost reduction blueprint
 - spanner: Inspect Cloud Spanner replication buffer and lag
 - gke: Inspect GKE cluster node auto-scaling & Spot VM policies
-- clear: Clear terminal screen`
+- clear: Clear terminal screen (persisted)`
           }
         ]);
         return;
       }
 
       if (cmd.toLowerCase() === 'clear') {
-        setLogs([]);
+        const freshLogs: TerminalLog[] = [
+          {
+            type: 'system',
+            text: `Terminal cleared. Evaluation session active.`
+          },
+          {
+            type: 'command',
+            text: phaseData.terminalCommand
+          }
+        ];
+        updateAndPersistLogs(() => freshLogs);
         return;
       }
 
       if (cmd.toLowerCase() === 'status') {
-        setLogs(prev => [
+        updateAndPersistLogs(prev => [
           ...prev,
           {
             type: 'output',
@@ -95,7 +140,7 @@ Estimated Monthly Spend: ${isChaosActive ? '$14,200 (Emergency 40% cut pending)'
       }
 
       if (cmd.toLowerCase() === 'spanner') {
-        setLogs(prev => [
+        updateAndPersistLogs(prev => [
           ...prev,
           {
             type: 'output',
@@ -111,31 +156,36 @@ Replication RPO: 4.2 min (Target: <= 15 min) -> COMPLIANT`
       }
 
       if (cmd.toLowerCase() === 'mitigate' || cmd.toLowerCase() === 'eval') {
-        setLogs(prev => [
-          ...prev,
-          {
-            type: 'success',
-            text: `[ARCHITECTURAL EVALUATION RESULT: EXCEEDS STAFF L6]
-✓ Cloud Spanner: Failover promoted to us-east4 with Pub/Sub transaction replay buffer.
+        const mitigationText = `✓ Cloud Spanner: Failover promoted to us-east4 with Pub/Sub transaction replay buffer.
 ✓ Cost Optimization: Downscaled Spanner PUs from 1000 -> 400 (-60% DB spend).
 ✓ GKE Node Sizing: 20% Committed Use Baseline + 80% Spot Node Pools with Karpenter (-68% compute).
 ✓ PCI-DSS Isolation: Datapath v2 Cilium eBPF default-deny NetworkPolicies intact.
-✓ Net Outcome: 44.2% Cost Slashing achieved | 4-minute verified RPO.`
+✓ Net Outcome: 44.2% Cost Slashing achieved | 4-minute verified RPO.`;
+
+        updateAndPersistLogs(prev => [
+          ...prev,
+          {
+            type: 'success',
+            text: `[ARCHITECTURAL EVALUATION RESULT: EXCEEDS STAFF L6]\n${mitigationText}`
           }
         ]);
+
+        if (cmd.toLowerCase() === 'mitigate' && onApplyStrategyDirectly) {
+          onApplyStrategyDirectly(mitigationText);
+        }
         return;
       }
 
       // Default smart response evaluation
       const lengthScore = cmd.length > 50;
-      setLogs(prev => [
+      updateAndPersistLogs(prev => [
         ...prev,
         {
           type: 'output',
           text: `[INTERROGATOR RESPONSE] Analyzing architectural strategy...
 ` + (lengthScore
             ? `> Key technical components recognized in candidate submission. Evaluating against Google Cloud High Availability & PCI-DSS Rubric.
-> Verdict: Sound architectural pivot. Click "Defend" tab or explore suggested solutions to review formal Staff L6 defense blueprint.`
+> Verdict: Sound architectural pivot. Progress autosaved to LocalStorage. Click "Defend" tab or explore suggested solutions to review formal Staff L6 defense blueprint.`
             : `> Response noted. Consider addressing specific Cloud Spanner failover mechanics (Change Streams / PubSub replay) and GKE Spot node auto-scaling to satisfy the 40% cost reduction mandate. Type 'help' or 'mitigate' for recommendations.`)
         }
       ]);
@@ -158,6 +208,9 @@ Replication RPO: 4.2 min (Target: <= 15 min) -> COMPLIANT`
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <span className="hidden sm:inline text-[10px] text-emerald-400/80 font-mono">
+            ● Persisted Session
+          </span>
           <button
             id="terminal-quick-solve-btn"
             onClick={onOpenDefense}

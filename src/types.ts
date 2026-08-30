@@ -1,4 +1,4 @@
-export type NavigationTab = 'diagrams' | 'compliance' | 'critique' | 'defense';
+export type NavigationTab = 'diagrams' | 'compliance' | 'critique' | 'defense' | 'performance';
 
 export type CritiquePhaseId = 'phase1' | 'phase2' | 'phase3';
 
@@ -80,3 +80,24 @@ export interface ComplianceControl {
   details: string;
   evidence: string;
 }
+
+export interface PhaseProgressState {
+  completed: boolean;
+  selectedPresetIndex: number;
+  customDefense: string;
+  submittedDefense: string | null;
+  submittedAt: string | null;
+  evaluationGrade: string | null;
+  evaluationSummary: string | null;
+  terminalLogs?: TerminalLog[];
+}
+
+export interface AppProgressState {
+  currentTab: NavigationTab;
+  currentPhase: CritiquePhaseId;
+  isChaosActive: boolean;
+  phaseProgress: Record<CritiquePhaseId, PhaseProgressState>;
+  inspectedCardIds: string[];
+  lastSavedTimestamp: number;
+}
+
